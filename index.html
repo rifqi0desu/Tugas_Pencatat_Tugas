@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aplikasi Daftar Tugas</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap" rel="stylesheet">
+  <style>
+:root{--latar:#e6ecfb;--kertas:#fff;--teks:#17213f;--redup:#5d6788;--garis:#dbe3f5;--biru:#2b50d8;--stabilo:#ffe45c;--merah:#c5304a}
+[data-theme="dark"]{--latar:#0d1327;--kertas:#161e38;--teks:#eef1fb;--redup:#9ba6c9;--garis:#2a355a;--biru:#4a6cf0;--merah:#ff8296}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--latar);color:var(--teks);padding:28px 14px}
+.kontainer{max-width:600px;margin:auto;background:var(--kertas);border-radius:20px;overflow:hidden;box-shadow:0 18px 40px #1c2b6b24;padding-bottom:22px}
+.atas{background:var(--biru);color:#fff;padding:22px}
+.header{display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap}
+h1{font:800 2rem 'Bricolage Grotesque','Segoe UI',sans-serif}
+.statistik{display:flex;gap:24px;align-items:end;margin-top:18px}
+.cincin{width:92px;height:92px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--stabilo) calc(var(--p,0)*1%),#ffffff33 0)}
+.cincin b{width:70px;height:70px;border-radius:50%;background:var(--biru);display:grid;place-items:center}
+.grafik{flex:1;font-size:.75rem}
+.batang{display:flex;gap:8px;height:74px;align-items:end;margin-top:4px}
+.batang div{flex:1;text-align:center}
+.batang i{display:block;background:var(--stabilo);border-radius:4px 4px 0 0;min-height:3px}
+button,input,select,.btn-ekspor{font:inherit;border-radius:10px;border:1px solid var(--garis);background:var(--kertas);color:var(--teks);padding:9px 14px}
+button,select,.btn-ekspor{cursor:pointer}
+:focus-visible{outline:3px solid #f0a500;outline-offset:2px}
+.btn-tema{background:#ffffff1f;color:#fff;border-color:#ffffff55}
+.form-tambah,.filter-grup,.ekspor-grup{display:flex;gap:10px;margin:16px 22px 0}
+input[type=text]{flex:1;min-width:0}
+.btn-utama{background:var(--biru);border-color:var(--biru);color:#fff;font-weight:600}
+#pesan{color:var(--merah);margin:8px 22px 0;min-height:1.2em;font-size:.9rem}
+ul{list-style:none;margin:4px 22px 0;border-top:1px solid var(--garis)}
+.item-tugas,.kosong{display:flex;gap:10px;align-items:center;padding:13px 2px;border-bottom:1px solid var(--garis)}
+.kosong{justify-content:center;color:var(--redup);padding:30px}
+.info-tugas{display:flex;gap:12px;align-items:center;flex:1;cursor:pointer;word-break:break-word}
+.cek-status{width:20px;height:20px;flex:none;accent-color:var(--biru)}
+.selesai{text-decoration:line-through;background:linear-gradient(transparent 45%,#ffe45c66 45%)}
+.aksi{display:flex;gap:4px}
+.btn-aksi{border:0;padding:5px 9px;font-size:.85rem;color:var(--biru)}
+[data-theme="dark"] .btn-aksi{color:var(--teks)}
+.aksi .btn-hapus{color:var(--merah)}
+.btn-ekspor{flex:1;text-align:center;text-decoration:none}
+.modal-latar{position:fixed;inset:0;background:#0008;display:none;place-items:center;padding:16px}
+.modal-latar.aktif{display:grid}
+.modal-kotak{background:var(--kertas);color:var(--teks);border-radius:16px;padding:20px;width:100%;max-width:420px}
+.modal-kotak input{width:100%;margin:14px 0}
+.modal-tombol{display:flex;justify-content:flex-end;gap:8px}
+@media(max-width:480px){.filter-grup{flex-direction:column}.statistik{gap:14px}}
+  </style>
+</head>
+<body>
+  <div class="kontainer">
+    <div class="atas">
+    <div class="header">
+      <div>
+        <h1>Daftar Tugas</h1>
+        <p class="ringkasan" id="info-ringkasan">Memuat data...</p>
+      </div>
+      <button type="button" class="btn-tema" id="btn-tema" onclick="gantiTema()">🌙 Mode Gelap</button>
+    </div>
+
+    <div class="statistik">
+      <div class="cincin" id="cincin" title="Persentase tugas selesai"><b id="persen">0%</b></div>
+      <div class="grafik">Selesai dalam 7 hari terakhir<div class="batang" id="batang"></div></div>
+    </div>
+    </div>
+
+    <form class="form-tambah" onsubmit="event.preventDefault(); tambahTugas();">
+      <input type="text" id="input-judul" maxlength="100" placeholder="Tulis tugas baru lalu tekan Enter..." required>
+      <button type="submit" class="btn-utama">Tambah</button>
+    </form>
+
+    <div class="filter-grup">
+      <input type="text" id="input-cari" placeholder="Cari judul tugas..." oninput="muatTugas()">
+      <select id="filter-status" onchange="muatTugas()">
+        <option value="">Semua Status</option>
+        <option value="belum">Belum Selesai</option>
+        <option value="selesai">Selesai</option>
+      </select>
+    </div>
+
+    <p id="pesan" role="alert"></p>
+    <ul id="daftar-tugas"></ul>
+
+    <div class="ekspor-grup">
+      <a class="btn-ekspor" href="/ekspor/csv">Ekspor CSV</a>
+      <a class="btn-ekspor" href="/ekspor/json">Ekspor JSON</a>
+    </div>
+  </div>
+
+  <!-- Modal Edit Tugas -->
+  <div class="modal-latar" id="modal-edit" onclick="if(event.target === this) tutupModalEdit()">
+    <div class="modal-kotak">
+      <h3>Ubah Judul Tugas</h3>
+      <form onsubmit="event.preventDefault(); simpanEdit();">
+        <input type="text" id="input-edit-judul" maxlength="100" required>
+        <div class="modal-tombol">
+          <button type="button" class="btn-batal" onclick="tutupModalEdit()">Batal</button>
+          <button type="submit" class="btn-utama">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "/tugas";
+    const htmlEl = document.documentElement;
+    const btnTema = document.getElementById("btn-tema");
+
+    // Pengaturan Tema Gelap & Terang
+    function terapkanTema(tema) {
+      if (tema === "dark") {
+        htmlEl.setAttribute("data-theme", "dark");
+        btnTema.textContent = "☀️ Mode Terang";
+      } else {
+        htmlEl.removeAttribute("data-theme");
+        btnTema.textContent = "🌙 Mode Gelap";
+      }
+      localStorage.setItem("tema-daftar-tugas", tema);
+    }
+
+    function gantiTema() {
+      const temaAktif = htmlEl.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      terapkanTema(temaAktif === "dark" ? "light" : "dark");
+    }
+
+    terapkanTema(localStorage.getItem("tema-daftar-tugas") || "light");
+
+    // Variabel bantu untuk Modal Edit
+    let idSedangDiedit = null;
+    let statusSedangDiedit = false;
+
+    function bukaModalEdit(id, judul, selesai) {
+      idSedangDiedit = id;
+      statusSedangDiedit = selesai;
+      const inputEdit = document.getElementById("input-edit-judul");
+      inputEdit.value = judul;
+      document.getElementById("modal-edit").classList.add("aktif");
+      inputEdit.focus();
+    }
+
+    function tutupModalEdit() {
+      idSedangDiedit = null;
+      document.getElementById("modal-edit").classList.remove("aktif");
+    }
+
+    async function simpanEdit() {
+      const judulBaru = document.getElementById("input-edit-judul").value.trim();
+      if (!judulBaru || idSedangDiedit === null) return;
+      if (await perbaruiTugas(idSedangDiedit, judulBaru, statusSedangDiedit)) tutupModalEdit();
+    }
+
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") tutupModalEdit(); });
+
+    async function muatStatistik() {
+      const s = await (await fetch("/statistik")).json();
+      document.getElementById("info-ringkasan").textContent = `${s.selesai} dari ${s.total} tugas selesai`;
+      document.getElementById("cincin").style.setProperty("--p", s.persen);
+      document.getElementById("persen").textContent = s.persen + "%";
+      const maks = Math.max(1, ...s.harian.map((d) => d.jumlah));
+      document.getElementById("batang").innerHTML = s.harian.map((d) =>
+        `<div>${d.jumlah}<i style="height:${d.jumlah / maks * 40}px"></i>${d.hari}</div>`).join("");
+    }
+
+    // 1. READ: Mengambil dan menampilkan semua tugas
+    async function muatTugas() {
+      const kataKunci = document.getElementById("input-cari").value.trim();
+      const statusFilter = document.getElementById("filter-status").value;
+
+      const params = new URLSearchParams();
+      if (kataKunci) params.append("q", kataKunci);
+      if (statusFilter) params.append("status", statusFilter);
+
+      const urlLengkap = params.toString() ? `${API_URL}?${params.toString()}` : API_URL;
+      const ul = document.getElementById("daftar-tugas");
+      const infoRingkasan = document.getElementById("info-ringkasan");
+
+      try {
+        const respons = await fetch(urlLengkap);
+        const daftar = await respons.json();
+
+        await muatStatistik();
+
+        ul.innerHTML = "";
+
+        if (daftar.length === 0) {
+          ul.innerHTML = '<li class="kosong">Tidak ada tugas yang ditemukan.</li>';
+          return;
+        }
+
+        daftar.forEach((tugas) => {
+          const li = document.createElement("li");
+          li.className = "item-tugas";
+
+          const labelInfo = document.createElement("label");
+          labelInfo.className = "info-tugas";
+
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.className = "cek-status";
+          checkbox.checked = tugas.selesai;
+          checkbox.onchange = () => perbaruiTugas(tugas.id, tugas.judul, checkbox.checked);
+
+          const teks = document.createElement("span");
+          teks.className = "judul-tugas";
+          teks.textContent = tugas.judul;
+          if (tugas.selesai) teks.classList.add("selesai");
+
+          labelInfo.append(checkbox, teks);
+
+          const grupAksi = document.createElement("div");
+          grupAksi.className = "aksi";
+
+          const btnEdit = document.createElement("button");
+          btnEdit.type = "button";
+          btnEdit.className = "btn-aksi btn-edit";
+          btnEdit.textContent = "Edit";
+          btnEdit.onclick = () => bukaModalEdit(tugas.id, tugas.judul, tugas.selesai);
+
+          const btnHapus = document.createElement("button");
+          btnHapus.type = "button";
+          btnHapus.className = "btn-aksi btn-hapus";
+          btnHapus.textContent = "Hapus";
+          btnHapus.onclick = () => hapusTugas(tugas.id);
+
+          grupAksi.append(btnEdit, btnHapus);
+          li.append(labelInfo, grupAksi);
+          ul.appendChild(li);
+        });
+      } catch (error) {
+        infoRingkasan.textContent = "Koneksi terputus";
+        ul.innerHTML = '<li class="kosong">Gagal terhubung ke server Flask. Pastikan python app.py sedang berjalan.</li>';
+      }
+    }
+
+    // Kirim perubahan ke server dan tampilkan pesan jika gagal
+    async function kirim(url, method, data) {
+      const pesan = document.getElementById("pesan");
+      pesan.textContent = "";
+      try {
+        const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: data && JSON.stringify(data) });
+        if (!r.ok) pesan.textContent = (await r.json()).pesan;
+        await muatTugas();
+        return r.ok;
+      } catch {
+        pesan.textContent = "Gagal terhubung ke server.";
+        return false;
+      }
+    }
+
+    // 2. CREATE
+    async function tambahTugas() {
+      const input = document.getElementById("input-judul");
+      if (await kirim(API_URL, "POST", { judul: input.value })) input.value = "";
+    }
+
+    // 3. UPDATE
+    function perbaruiTugas(id, judul, selesai) {
+      return kirim(`${API_URL}/${id}`, "PUT", { judul, selesai });
+    }
+
+    // 4. DELETE
+    function hapusTugas(id) {
+      if (confirm("Hapus tugas ini?")) kirim(`${API_URL}/${id}`, "DELETE");
+    }
+
+    muatTugas();
+  </script>
+</body>
+</html>
